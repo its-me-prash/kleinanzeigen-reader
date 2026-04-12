@@ -2,13 +2,14 @@
 
 # kleinanzeigen-reader
 
-**Claude skill · Python scripts · Zero dependencies**
+**CLI tool · Claude Skill · Zero dependencies**
 
-Read, analyze and compare any [kleinanzeigen.de](https://kleinanzeigen.de) listing from Claude or the command line — cars, electronics, real estate, furniture. Extracts hidden GTM data, detects dealers, flags damage and duplicates.
+Read and analyze any [kleinanzeigen.de](https://kleinanzeigen.de) listing from your terminal or from Claude — cars, electronics, real estate, furniture. Dealer detection, hidden damage flags, duplicate listings, image download.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![Python 3.8+](https://img.shields.io/badge/Python-3.8+-blue.svg)](https://python.org)
-[![Claude Skill](https://img.shields.io/badge/Claude-Skill-orange.svg)](SKILL.md)
+[![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://python.org)
+[![Claude Skill](https://img.shields.io/badge/Claude-Skill-blueviolet.svg)](claude-skill/SKILL.md)
+[![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](requirements.txt)
 
 [English](#english) · [Deutsch](#deutsch) · [Français](#français)
 
@@ -19,100 +20,153 @@ Read, analyze and compare any [kleinanzeigen.de](https://kleinanzeigen.de) listi
 <a name="english"></a>
 ## English
 
-A Claude skill that reads kleinanzeigen.de listings and pulls out the data that actually matters — including fields that are invisible in the mobile UI.
+### Install
 
-No Playwright. No API keys. No headless browsers. Just `curl` and regex that knows where Kleinanzeigen hides its data.
+```bash
+git clone https://github.com/its-me-prash/kleinanzeigen-reader.git
+cd kleinanzeigen-reader
+pip install -e .          # installs kl-read CLI globally
+```
 
-### What it does
+Or run without installing:
 
-- **Structured data** — price, km, TÜV date, condition, rooms, whatever the category needs
-- **Dealer detection** — private vs. commercial, including undeclared dealers using commercial language
-- **Red flags** — declared damage (`schaden:t`), expired TÜV, high mileage, defect items
-- **Images** — pulled directly from the CDN at full resolution
-- **Comparison** — side-by-side table for multiple listings
-- **Duplicate detection** — same item listed twice at different prices
+```bash
+python -m kl_reader "https://www.kleinanzeigen.de/s-anzeige/..."
+```
+
+### Usage
+
+```bash
+# Analyze a single listing
+kl-read "https://www.kleinanzeigen.de/s-anzeige/bmw-e87-120d/12345-216-8032"
+
+# Compare two listings
+kl-read URL1 URL2
+
+# JSON output
+kl-read URL --json
+
+# Download images
+kl-read URL --images ./photos
+
+# Save report
+kl-read URL --output report.json
+```
+
+### Output
+
+```
+╔══════════════════════════════════════════════════════════════╗
+║                   KLEINANZEIGEN READER                       ║
+╠══════════════════════════════════════════════════════════════╣
+║  Titel               BMW E87 120d 163ps                      ║
+║  Kategorie           fahrzeuge                               ║
+║  Verkäufer           ✅ Privat                               ║
+║  Preis               1.400 €                                 ║
+║  Standort            79395 Neuenburg am Rhein                ║
+╠══════════════════════════════════════════════════════════════╣
+║  Kilometerstand      380.001 km                              ║
+║  TÜV/HU bis          ⚠️ fehlt                                ║
+║  Leistung            163 PS                                  ║
+║  Kraftstoff          diesel                                  ║
+║  Getriebe            manuell                                 ║
+║  Schaden             ⚠️  JA                                  ║
+║  Emissionsklasse     euro4                                   ║
+╠══════════════════════════════════════════════════════════════╣
+║  Bewertung           ★☆☆☆☆                                   ║
+╚══════════════════════════════════════════════════════════════╝
+
+⚠️  FLAGS
+    🔴  SCHADEN deklariert (schaden:t)
+    🟡  Sehr hoher Kilometerstand: 380.001 km
+    🟡  TÜV-Datum = EZ-Datum — wahrscheinlich abgelaufen
+    🔴  Motor: N47D20A — Steuerketten-Rückruf — prüfen lassen
+```
 
 ### How it works
 
-Kleinanzeigen embeds all structured data in three places that survive any frontend redesign.
+Kleinanzeigen embeds all structured data in three places that never go away regardless of frontend redesigns:
 
 **1. Schema.org JSON-LD** — Google SEO requirement, always present. Title, price, main image.
 
 **2. `ad_attributes` GTM string** — every listing's attributes packed as pipe-separated values sent to Google Tag Manager:
 ```
-km:95000|aussenfarbe:schwarz|schaden:t|power:163|tuevdate:2026-08|shift:manuell
+km:380001|aussenfarbe:blau|schaden:t|power:163|tuevdate:2026-04|shift:manuell
 ```
-The `schaden:t` damage flag lives here — invisible on mobile without looking at raw HTML.
+The `schaden:t` damage flag lives here — invisible in the mobile UI without looking at raw HTML.
 
-**3. `li` field** — `"li":"0"` = private seller, `"li":"1"` = commercial dealer.
+**3. `li` field** — `"li":"0"` = private seller, `"li":"1"` = commercial dealer. Confirmed by the badge text in HTML.
 
-### Install as Claude skill
+### Features
+
+| Feature | Details |
+|---|---|
+| Dealer detection | `li` field + badge text + undeclared dealer heuristic |
+| Damage flag | `schaden:t` from hidden GTM string |
+| Motor ID | BMW N47/M47, known chain/belt issues |
+| Duplicate detection | Same car listed twice at different prices |
+| Image download | Direct from CDN, thumbnail/medium/full size |
+| Categories | Cars, electronics, real estate, furniture, general |
+| Output formats | Terminal box UI, JSON, file report |
+
+### Use as a Python library
+
+```python
+from kl_reader import fetch, extract, get_flags, get_rating
+
+result = fetch("https://www.kleinanzeigen.de/s-anzeige/.../12345-216-8032")
+data   = extract(result["html"])
+flags  = get_flags(data)
+rating = get_rating(data, flags)
+
+print(data["damage"])       # True/False
+print(data["seller_type"])  # "private" / "commercial"
+print(data["km"])           # "380001"
+```
+
+### Install as Claude Skill
 
 ```bash
-cp -r kleinanzeigen-reader/ ~/.claude/skills/
+cp -r claude-skill/ ~/.claude/skills/kleinanzeigen-reader/
 ```
 
-### Standalone usage
-
-```bash
-# Fetch
-curl -s -L \
-  -H "User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15" \
-  -H "Referer: https://www.kleinanzeigen.de/" \
-  "https://www.kleinanzeigen.de/s-anzeige/[slug]/[id]-216-8032" \
-  > listing.html
-
-python3 scripts/extract.py listing.html          # human output
-python3 scripts/extract.py listing.html --json   # JSON
-python3 scripts/extract.py listing.html --images # image URLs only
-python3 scripts/compare.py listing1.html listing2.html
-```
-
-### Supported categories
-
-| Category | Detected by | Flags |
-|---|---|---|
-| Vehicles (`fahrzeuge`) | `km`, `fuel`, `power`, `marke` | Damage, TÜV, mileage, motor code |
-| Electronics (`elektronik`) | Brand keywords | Condition, defect, fraud signals |
-| Real estate (`immobilien`) | `zimmer`, `wohnflaeche` | m²/room, energy certificate |
-| Furniture (`moebelhaushalt`) | Keyword matching | Price vs. new value |
-| General (`allgemein`) | Fallback | Basic structured output |
+Then in Claude: just paste any kleinanzeigen.de URL.
 
 ---
 
 <a name="deutsch"></a>
 ## Deutsch
 
-Ein Claude-Skill zum Lesen von kleinanzeigen.de-Inseraten — Autos, Elektronik, Immobilien, Möbel. Extrahiert versteckte GTM-Daten, erkennt Händler, zeigt Schäden und Duplikate.
+### Installation
 
-Kein Playwright. Keine API-Schlüssel. Nur `curl` und Regex.
+```bash
+git clone https://github.com/its-me-prash/kleinanzeigen-reader.git
+cd kleinanzeigen-reader
+pip install -e .
+```
 
-### Was er macht
+### Verwendung
 
-- Preis, km, TÜV, Zustand und alle kategoriespezifischen Felder
+```bash
+kl-read "https://www.kleinanzeigen.de/s-anzeige/..."
+kl-read URL1 URL2           # Vergleich
+kl-read URL --json          # JSON-Ausgabe
+kl-read URL --images ./fotos
+```
+
+### Was erkannt wird
+
 - Privat vs. Gewerblich — inkl. Erkennung undeklarierten Händler
-- Red Flags: `schaden:t`, abgelaufener TÜV, hoher Kilometerstand
+- `schaden:t` — Schaden deklariert, oft in der mobilen Ansicht unsichtbar
+- Abgelaufener oder fehlender TÜV
+- BMW Motor-Identifikation (M47N2 vs. N47 — Steuerketten-Rückruf)
+- Duplikat-Erkennung: selbes Fahrzeug zweimal zu verschiedenen Preisen inseriert
 - Bilder direkt vom CDN
-- Vergleichstabelle für mehrere Inserate
-- Duplikat-Erkennung (selbes Fahrzeug zweimal inseriert)
 
 ### Als Claude-Skill installieren
 
 ```bash
-cp -r kleinanzeigen-reader/ ~/.claude/skills/
-```
-
-### Standalone verwenden
-
-```bash
-curl -s -L \
-  -H "User-Agent: Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15" \
-  -H "Referer: https://www.kleinanzeigen.de/" \
-  "https://www.kleinanzeigen.de/s-anzeige/[slug]/[id]-216-8032" \
-  > inserat.html
-
-python3 scripts/extract.py inserat.html
-python3 scripts/compare.py inserat1.html inserat2.html
+cp -r claude-skill/ ~/.claude/skills/kleinanzeigen-reader/
 ```
 
 ---
@@ -120,54 +174,68 @@ python3 scripts/compare.py inserat1.html inserat2.html
 <a name="français"></a>
 ## Français
 
-Un skill Claude pour lire les annonces kleinanzeigen.de — voitures, électronique, immobilier, meubles. Extrait les données GTM cachées, détecte les marchands et signale les doublons.
-
-Pas de Playwright. Pas de clé API. Juste `curl`.
-
-### Ce que ça fait
-
-- Prix, km, contrôle technique, état et tous les champs spécifiques à la catégorie
-- Particulier vs. professionnel — avec détection des marchands non déclarés
-- Signaux d'alerte : `schaden:t`, CT expiré, kilométrage élevé
-- Images depuis le CDN
-- Comparaison côte à côte + détection de doublons
-
-### Installation comme skill Claude
+### Installation
 
 ```bash
-cp -r kleinanzeigen-reader/ ~/.claude/skills/
+git clone https://github.com/its-me-prash/kleinanzeigen-reader.git
+cd kleinanzeigen-reader
+pip install -e .
+```
+
+### Utilisation
+
+```bash
+kl-read "https://www.kleinanzeigen.de/s-anzeige/..."
+kl-read URL1 URL2           # comparaison
+kl-read URL --json
+kl-read URL --images ./photos
+```
+
+### Ce qui est détecté
+
+- Vendeur particulier ou professionnel — avec détection des marchands non déclarés
+- `schaden:t` — dommages déclarés, souvent invisible sur mobile
+- Contrôle technique expiré ou manquant
+- Identification du moteur BMW (N47 vs M47 — problème de chaîne de distribution)
+- Doublon : même véhicule listé deux fois à des prix différents
+- Images téléchargées directement depuis le CDN
+
+### Installer comme skill Claude
+
+```bash
+cp -r claude-skill/ ~/.claude/skills/kleinanzeigen-reader/
 ```
 
 ---
 
-## File structure
+## Repo structure
 
 ```
 kleinanzeigen-reader/
-├── CLAUDE.md                             ← auto-loaded by Claude Code
-├── SKILL.md                              ← Claude skill instructions
-├── README.md                             ← this file
-├── scripts/
-│   ├── extract.py                        ← single listing extractor
-│   └── compare.py                        ← comparison + duplicate detection
-└── references/
-    ├── ad-attributes-fields.md
-    └── categories/
-        ├── fahrzeuge.md
-        ├── elektronik.md
-        └── immobilien-moebelhaushalt.md
+├── kl_reader/
+│   ├── __init__.py         public API
+│   ├── __main__.py         python -m kl_reader entry
+│   ├── cli.py              terminal UI
+│   ├── scraper.py          HTTP fetch with mobile UA
+│   ├── extractor.py        JSON-LD + GTM + DFP parsing
+│   ├── analyzer.py         flags, motor ID, star rating
+│   ├── comparator.py       multi-listing comparison
+│   └── images.py           CDN image downloader
+├── claude-skill/
+│   ├── SKILL.md            Claude skill instructions
+│   └── kl_reader/          bundled package (copy of above)
+├── tests/
+│   └── test_extractor.py   16 unit tests
+├── setup.py
+├── requirements.txt        (empty — zero deps)
+├── CLAUDE.md               auto-loaded by Claude Code
+└── LICENSE
 ```
 
-## Limitations
+## Related
 
-- `kleinanzeigen.de` web URLs only — convert app share links first
-- `ezdate`/`tuevdate` default to current month when seller left fields empty
-- Individual listing research only, not bulk scraping
-- Python 3.8+
-
-## Contributing
-
-PRs welcome: more motor mappings, extended `ad_attributes` docs, electronics fraud patterns, price benchmarking, n8n workflow nodes.
+- [fb-marketplace-analyzer](https://github.com/its-me-prash/fb-marketplace-analyzer) — same approach for Facebook Marketplace
+- [vag-connect-ha](https://github.com/its-me-prash/vag-connect-ha) — VAG vehicle Home Assistant integration
 
 ## License
 
