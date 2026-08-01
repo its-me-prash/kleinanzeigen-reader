@@ -144,13 +144,56 @@ def extract(html: str) -> dict:
         base = u.split("?")[0]
         if base not in seen:
             seen.add(base)
-            images.append(base + "?rule=$_59.AUTO")
+            images.append(base + "?rule=$_57.JPG")  # 1600x1096, max resolution
     data["images"] = images
 
-    # ── G: Category auto-detection ───────────────────────────────────────────
+    # ── G: Hidden fields (present in the page JSON, not the rendered UI) ──────
+    data.update(_hidden_fields(html))
+
+    # ── H: Category auto-detection ───────────────────────────────────────────
     data["category"] = _detect_category(data)
 
     return data
+
+
+def _hidden_fields(html: str) -> dict:
+    """Fields the VIP page carries but does not render prominently."""
+    out: dict = {}
+
+    # Exact coordinates (UI only shows an approximate radius circle).
+    lat = _first(re.findall(r'"latitude"\s*:\s*"?(-?\d{1,2}\.\d+)', html))
+    lon = _first(re.findall(r'"longitude"\s*:\s*"?(-?\d{1,3}\.\d+)', html))
+    if lat and lon:
+        out["latitude"], out["longitude"] = lat, lon
+
+    # Precise timestamps + seller tenure.
+    for key, pat in (
+        ("creation_date", r'"(?:creationDate|startDateTime|posterDate)"\s*:\s*"([^"]+)"'),
+        ("user_since",    r'"(?:userSince|user-since|memberSince)"\s*:\s*"([^"]+)"'),
+        ("poster_type",   r'"posterType"\s*:\s*"([^"]+)"'),
+        ("price_type",    r'"priceType"\s*:\s*"([^"]+)"'),
+        ("store_id",      r'"storeId"\s*:\s*"?(\d+)'),
+    ):
+        v = _first(re.findall(pat, html))
+        if v:
+            out[key] = v
+
+    # Native price reduction (pre-discount price), if any.
+    m = re.search(r'"originalPrice(InCents)?"\s*:\s*"?(\d+)', html)
+    if m:
+        val = int(m.group(2))
+        out["original_price"] = val / 100 if m.group(1) else float(val)
+
+    # Status marker (active / reserved / sold).
+    low = html.lower()
+    if re.search(r'reserviert|"status"\s*:\s*"reserved"', low):
+        out["status"] = "reserved"
+    elif re.search(r'"status"\s*:\s*"(sold|deleted|expired)"', low):
+        out["status"] = re.search(r'"status"\s*:\s*"(sold|deleted|expired)"', low).group(1)
+    else:
+        out["status"] = "active"
+
+    return out
 
 
 def _detect_category(data: dict) -> str:

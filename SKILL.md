@@ -1,6 +1,6 @@
 ---
 name: kleinanzeigen-reader
-version: 2.0.0
+version: 2.2.0
 description: >
   Read, scrape, and analyze ANY listing from kleinanzeigen.de — cars, electronics,
   furniture, real estate, clothing, or any other category. Use this skill whenever
@@ -208,11 +208,66 @@ curl -s -L \
 
 URL format: `https://img.kleinanzeigen.de/api/v1/prod-ads/images/[2ch]/[UUID]?rule=X`
 
+Image rules (empirically verified 2026-08-01 — `$_57` is the **largest**, not a thumbnail):
+
 | Rule | Size | Use |
 |---|---|---|
-| `$_57.AUTO` | ~200px thumbnail | Overview |
-| `$_59.AUTO` | 720px | Default — good quality |
-| `$_2.AUTO` | Full size | Damage inspection |
+| `$_57.JPG` | **1600 × 1096** | **Default — maximum resolution** |
+| `$_45.JPG` | 1200 × 822 | Medium |
+| `$_59.JPG` | 960 × 658 | Small |
+| `$_2.JPG` | original | Full / damage inspection |
+
+Suffix: `.JPG` = JPEG (readable everywhere), `.AUTO` = AVIF (smaller, needs AVIF viewer).
+
+---
+
+## Step 7 — Signals (demand · seller · price)
+
+Beyond the static page, `kl_reader.signals` adds read-only signals (all public or
+your-own-account):
+
+```python
+from kl_reader.signals import view_counter, seller_other_ads, price_reduction, detect_status, PriceTracker
+
+view_counter(url)              # numVisits — high views + old ad = overpriced/stale
+detect_status(html)            # active | reserved | sold | deleted
+price_reduction(html)          # native "was X, now Y" if the ad was discounted
+seller_other_ads(html)         # the seller's other active ads (private sellers too)
+PriceTracker().record(id, p)   # snapshot price over time → build a real price history
+```
+
+Full CAPI map, auth scheme, and hidden ad fields (exact lat/long, member-since,
+timestamps, price type): **`references/mobile-api.md`**.
+
+---
+
+## Step 8 — Authenticated mode (optional, bring your own session)
+
+With your **own** kleinanzeigen.de session you get what the platform serves to any
+logged-in user (same as the official app). Grab a Bearer from DevTools → Network →
+`api.kleinanzeigen.de` → `Authorization` header; pass via `KA_BEARER` or `Session(bearer=…)`.
+
+```python
+from kl_reader import Session
+s = Session(bearer="eyJ…")
+s.visitors(adId)   # 👀 views for ANY ad (no starring)   ·  s.watchers(adId)  # ⭐
+s.ad(adId)         # full ad JSON                          ·  s.my_ad(id, "paused")  # your own
+```
+
+Login does **not** expose other users' paused/deleted/draft ads (owner-scoped → 403).
+Details: `references/mobile-api.md` §8.
+
+---
+
+## Scope & Ethics
+
+- Read-only, public data or **your own** account only.
+- **Reserved** ads are public → detect and report them.
+- **Deleted / expired** ads: recover from the Wayback Machine / search cache, or (for
+  your own ads) via your logged-in account — never by probing other users' private IDs.
+- Do **not** read other users' paused/deactivated/draft ads, and do **not** edit/delete
+  listings that aren't yours — those endpoints are bound to the owner's login (see
+  `references/mobile-api.md` §7).
 
 ---
 
@@ -228,6 +283,7 @@ URL format: `https://img.kleinanzeigen.de/api/v1/prod-ads/images/[2ch]/[UUID]?ru
 
 ## Reference Files
 
+- `references/mobile-api.md` — **Mobile CAPI map, auth scheme, hidden fields (RE)**
 - `references/ad-attributes-fields.md` — All GTM field names + values
 - `references/categories/fahrzeuge.md` — Vehicle-specific analysis rules
 - `references/categories/elektronik.md` — Electronics flags + fraud indicators

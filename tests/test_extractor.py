@@ -96,7 +96,7 @@ class TestExtractor(unittest.TestCase):
         html = _make_html(_CAR_ATTRS)
         d = extract(html)
         self.assertGreater(len(d["images"]), 0)
-        self.assertIn("$_59.AUTO", d["images"][0])
+        self.assertIn("$_57.JPG", d["images"][0])  # 1600x1096 — max rule (v2.1)
 
     def test_city_plz(self):
         html = _make_html(_CAR_ATTRS)

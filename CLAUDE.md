@@ -9,9 +9,9 @@
 data from kleinanzeigen.de listings. It works on any category: vehicles, electronics,
 real estate, furniture.
 
-**Maintained by:** github.com/Prash1407  
+**Maintained by:** github.com/its-me-prash  
 **Part of:** Balan's Group Brain OS skill ecosystem  
-**Repo:** https://github.com/Prash1407/kleinanzeigen-reader
+**Repo:** https://github.com/its-me-prash/kleinanzeigen-reader
 
 ---
 
@@ -49,6 +49,15 @@ python3 scripts/compare.py /tmp/l1.html /tmp/l2.html
 | `ad_attributes` | GTM JS block | All vehicle/item attributes |
 | `li` field | GTM JS block | `0`=private, `1`=dealer |
 | DFP block | GTM JS block | Clean price, km, EZ values |
+| Hidden JSON | page JSON | Exact lat/long, `userSince`, `originalPrice`, `status` |
+
+**Mobile API (RE):** `references/mobile-api.md` maps the app's CAPI (endpoints, auth
+scheme, hidden fields). Reference only — the shipping code reads the public web page.
+**Signals:** `kl_reader/signals.py` = view counter, seller portfolio, status
+(reserved/sold), native price reduction, and a local `PriceTracker`.
+**Authenticated mode:** `kl_reader/auth.py` `Session` (bring-your-own-token) = 👀 views +
+⭐ watchers for any ad, full ad JSON, your own paused ads. Never reads browser creds from
+disk; token via arg or `KA_BEARER`. Not live-validated — treat 401/403 as "refresh token".
 
 ## Critical flags to always check
 

@@ -105,9 +105,23 @@ The `schaden:t` damage flag lives here — invisible in the mobile UI without lo
 | Damage flag | `schaden:t` from hidden GTM string |
 | Motor ID | BMW N47/M47, known chain/belt issues |
 | Duplicate detection | Same car listed twice at different prices |
-| Image download | Direct from CDN, thumbnail/medium/full size |
+| Image download | Direct from CDN — up to **1600×1096** (`$_57`) |
+| Hidden fields | Exact GPS, member-since, price type, native price reduction, status |
+| Signals | View counter, seller portfolio, reserved/sold status, `PriceTracker` |
+| Authenticated mode | Bring your own session → 👀 views + ⭐ watchers for any ad, full ad JSON, your own paused ads |
 | Categories | Cars, electronics, real estate, furniture, general |
 | Output formats | Terminal box UI, JSON, file report |
+
+**New in v2.2** — an optional **authenticated mode** (`Session`, bring-your-own-token): with your
+own kleinanzeigen.de session you read what the platform serves any logged-in user — visitor/watch
+counts for **any** ad (no starring), full ad JSON, and your own paused listings. Nothing is read
+from your browser on disk; you pass the token in. See `references/mobile-api.md` §8.
+
+**v2.1** — reverse-engineering of the official Android app (`references/mobile-api.md`): larger
+images (`$_57` = 1600×1096), hidden fields (exact lat/long, `userSince`, `priceType`, native
+`originalPrice`), demand signals (`view_counter`), seller portfolios, reserved/sold detection, and
+a local `PriceTracker`. Optional `curl_cffi` transport (Chrome-TLS) is auto-used when installed;
+the stdlib fallback keeps it zero-dependency.
 
 ### Use as a Python library
 
@@ -220,7 +234,12 @@ kleinanzeigen-reader/
 │   ├── extractor.py        JSON-LD + GTM + DFP parsing
 │   ├── analyzer.py         flags, motor ID, star rating
 │   ├── comparator.py       multi-listing comparison
-│   └── images.py           CDN image downloader
+│   ├── images.py           CDN image downloader
+│   ├── signals.py          view counter, portfolio, status, PriceTracker
+│   └── auth.py             authenticated mode (bring your own session)
+├── references/
+│   ├── mobile-api.md       app CAPI map, auth scheme, hidden fields (RE)
+│   └── ad-attributes-fields.md
 ├── claude-skill/
 │   ├── SKILL.md            Claude skill instructions
 │   └── kl_reader/          bundled package (copy of above)

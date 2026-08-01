@@ -1,6 +1,6 @@
 ---
 name: kleinanzeigen-reader
-version: 2.0.0
+version: 2.2.0
 description: >
   Analyze any kleinanzeigen.de listing — cars, electronics, real estate, furniture —
   with dealer detection, damage flags, duplicate detection, and image extraction.
@@ -158,8 +158,48 @@ Duplicate threshold: ≥4 matching fields + KM diff < 1000 + same damage status.
 
 ---
 
+## Step 7 — Signals (demand · seller · price)
+
+```python
+from kl_reader.signals import view_counter, seller_other_ads, price_reduction, detect_status, PriceTracker
+
+view_counter(url)          # numVisits — high views + old ad = overpriced/stale
+detect_status(html)        # active | reserved | sold | deleted
+price_reduction(html)      # native "was X, now Y" if the ad was discounted
+seller_other_ads(html)     # the seller's other active ads (private sellers too)
+PriceTracker().record(id, price)   # snapshot over time → your own price history
+```
+
+Images: `download(urls, dir, size=...)` where size ∈ `thumb`/`medium`/`large`/`full`.
+`large` (`$_57.JPG`, 1600×1096) is the default and the maximum resolution.
+
+**Authenticated mode (optional):** with your own session token you get what the platform
+serves any logged-in user — 👀 views / ⭐ watchers for ANY ad (no starring), full ad JSON,
+and your own paused ads. Grab a Bearer from DevTools (`api.kleinanzeigen.de` → Authorization):
+
+```python
+from kl_reader import Session
+s = Session(bearer="eyJ…")           # or KA_BEARER env var
+s.visitors(adId); s.watchers(adId); s.ad(adId); s.my_ad(id, "paused")
+```
+
+Login does **not** expose other users' paused/deleted/draft ads (owner-scoped → 403).
+
+---
+
+## Scope & Ethics
+
+- Read-only, public data or **your own** account only.
+- Reserved ads are public → detect and report. Deleted/expired ads: recover via
+  Wayback Machine / search cache, or your own account — never by probing other users' IDs.
+- Do **not** read other users' paused/draft ads or edit/delete listings that aren't yours.
+
+---
+
 ## Notes
 
 - `kleinanzeigen.de` web URLs only — convert app share links first
 - `ezdate`/`tuevdate` default to current month if seller left blank — flag this
 - For personal/research use — not for bulk scraping
+- Optional: install `curl_cffi` for a Chrome-TLS fetch that beats DataDome
+  (auto-detected; falls back to stdlib urllib if absent)

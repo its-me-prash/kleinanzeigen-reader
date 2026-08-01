@@ -14,6 +14,19 @@ import urllib.request
 import urllib.error
 from http.cookiejar import CookieJar
 
+# Optional hardened transport. If `curl_cffi` is installed we impersonate a real
+# Chrome TLS/JA3 fingerprint, which reliably returns HTTP 200 past DataDome. Without
+# it we fall back to the zero-dependency urllib path below (mobile UA), so the repo
+# still installs and runs with nothing but the standard library.
+try:
+    from curl_cffi import requests as _cf
+    _HAS_CF = True
+except Exception:  # noqa: BLE001
+    _cf = None
+    _HAS_CF = False
+
+_IMPERSONATE = "chrome124"
+
 
 _USER_AGENT = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) "
@@ -51,6 +64,20 @@ def fetch(url: str, retries: int = 2) -> dict:
         {"success": True, "html": "...", "url": "..."}
         {"success": False, "error": "...", "url": "..."}
     """
+    # Preferred path: curl_cffi with a Chrome fingerprint (beats DataDome).
+    if _HAS_CF:
+        for attempt in range(retries + 1):
+            try:
+                r = _cf.get(url, impersonate=_IMPERSONATE, headers=_HEADERS, timeout=30)
+                if r.status_code == 200 and "kleinanzeigen.de" in r.text:
+                    return {"success": True, "html": r.text, "url": url}
+                if attempt == retries:
+                    return {"success": False,
+                            "error": f"HTTP {r.status_code} (curl_cffi)", "url": url}
+            except Exception as e:  # noqa: BLE001
+                if attempt == retries:
+                    return {"success": False, "error": f"curl_cffi: {e}", "url": url}
+
     opener = _make_opener()
 
     for attempt in range(retries + 1):

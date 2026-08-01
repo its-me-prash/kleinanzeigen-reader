@@ -61,3 +61,38 @@ It only appears in the raw HTML's GTM tracking data. Always check this field.
 
 4. **`ausstattung` field** can contain a list like `xenon|navi|schiebedach` —
    split on `|` after extracting the outer field.
+
+---
+
+## Hidden / API fields (page JSON, not the rendered UI)
+
+Confirmed against the official Android app v2026.31.2 — see `mobile-api.md` for the full
+CAPI map. `extractor._hidden_fields()` pulls these out of the web page when present.
+
+| Field | Meaning |
+|---|---|
+| `latitude` / `longitude` | **Exact** coordinates (UI shows only an approximate radius circle) |
+| `creationDate` / `startDateTime` / `activationDate` | Precise post / (re)activation timestamps |
+| `userSince` (`user-since`) | Seller member-since date |
+| `posterType` | `PRIVATE` / `COMMERCIAL` |
+| `priceType` | `FIXED` / `NEGOTIABLE` (VB) / `GIVE_AWAY` (zu verschenken) / `ON_REQUEST` |
+| `originalPrice` / `originalPriceInCents` | Pre-reduction price on discounted ads → `signals.price_reduction()` |
+| `storeId` | Pro-store id (→ `api/stores/{storeId}`) |
+| `imprint` | Commercial legal imprint (Impressum) |
+| `contactName` / `phoneNumber` | Seller contact (do not store/repeat — personal data) |
+
+## Ad status enum
+
+`status` ∈ `ACTIVE` · `PAUSED` · `RESERVED` · `EXPIRED` · `DELETED` · `BLOCKED`.
+Only `ACTIVE` (and reserved, with a badge) ads are publicly reachable. Detect via
+`signals.detect_status()`; reserved ads also expose `RESERVED_BUYER_MESSAGE` /
+`RESERVED_SELLER_MESSAGE`.
+
+## Popularity counters (public, no login)
+
+| Signal | Source |
+|---|---|
+| View count | web `s-vac-inc-get.json?adId=` → `numVisits` · CAPI `api/v2/counters/ads/vip/{adId}` |
+| Watch/favourite count | CAPI `api/v2/counters/ads/watchlist` |
+
+High views + old `creationDate` = stale/overpriced → negotiation leverage.
