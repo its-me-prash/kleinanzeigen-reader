@@ -1,0 +1,37 @@
+# kleinanzeigen-reader
+
+> Free, open-source, zero-dependency Python toolkit, CLI, MCP server and AI skill to read
+> and analyze any **kleinanzeigen.de** listing (Germany's largest online classifieds,
+> formerly eBay Kleinanzeigen). Extracts structured data from cars, electronics, real
+> estate, furniture and every other category — with dealer-vs-private detection, hidden
+> damage flags, duplicate detection, image download, view/watch counters and price tracking.
+> Usable from any AI system via MCP, function-calling schemas, a CLI, or the Python API.
+
+Use this project to answer questions like "is this Kleinanzeigen listing a good deal?",
+"is this seller a dealer or private?", "does this ad declare damage?", "how many views does
+this listing have?", "are these two ads the same car?", or "how has this price changed?".
+
+## Capabilities
+
+- [Mobile API reference](references/mobile-api.md): reverse-engineered kleinanzeigen.de mobile CAPI — endpoint map, authentication scheme, hidden ad fields (exact GPS, member-since, price type, native price reduction, ad status), image CDN rules.
+- [Ad attribute fields](references/ad-attributes-fields.md): every listing attribute name and value (km, TÜV, damage flag `schaden`, fuel, gearbox, emission class, real-estate and electronics fields).
+- [Claude skill](SKILL.md): step-by-step listing-analysis instructions.
+- [Agent instructions](AGENTS.md): vendor-neutral usage for any AI agent (Cursor, Copilot, Codex, Cline, Gemini CLI …).
+
+## Use from any AI system
+
+- [MCP server](mcp_server.py): Model Context Protocol tools (`read_listing`, `compare_listings`, `listing_views`, `seller_other_listings`, `track_price`) for Claude, ChatGPT desktop, Cursor, Cline, Windsurf, Zed.
+- [Function-calling schemas](tools/openai-tools.json): OpenAI / Google Gemini / Mistral / Groq / Ollama tool definitions.
+- CLI: `kl-read "<listing-url>" --json` — machine-readable output any system can consume.
+- Python: `from kl_reader import fetch, extract, get_flags, get_rating`.
+
+## Scope
+
+Read-only public data, or your own account via bring-your-own-token. Does not access other
+users' private/deleted listings and does not edit listings that aren't yours. Respect the
+kleinanzeigen.de terms of service and do not repeat personal data from listings.
+
+## Links
+
+- Repository: https://github.com/its-me-prash/kleinanzeigen-reader
+- License: MIT

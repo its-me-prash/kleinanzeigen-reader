@@ -1,6 +1,6 @@
 ---
 name: kleinanzeigen-reader
-version: 2.2.0
+version: 2.3.0
 description: >
   Analyze any kleinanzeigen.de listing — cars, electronics, real estate, furniture —
   with dealer detection, damage flags, duplicate detection, and image extraction.

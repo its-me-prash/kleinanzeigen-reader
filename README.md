@@ -8,6 +8,8 @@ Read and analyze any [kleinanzeigen.de](https://kleinanzeigen.de) listing from y
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/Python-3.8%2B-blue.svg)](https://python.org)
+[![MCP Server](https://img.shields.io/badge/MCP-server-6f42c1.svg)](mcp_server.py)
+[![Works with any AI](https://img.shields.io/badge/AI-Claude%20%C2%B7%20ChatGPT%20%C2%B7%20Gemini%20%C2%B7%20Cursor-ff6f00.svg)](AGENTS.md)
 [![Claude Skill](https://img.shields.io/badge/Claude-Skill-blueviolet.svg)](claude-skill/SKILL.md)
 [![Zero Dependencies](https://img.shields.io/badge/dependencies-zero-brightgreen.svg)](requirements.txt)
 
@@ -146,6 +148,32 @@ cp -r claude-skill/ ~/.claude/skills/kleinanzeigen-reader/
 
 Then in Claude: just paste any kleinanzeigen.de URL.
 
+### Use with any AI system
+
+The reader is not Claude-only — every major AI system can drive it:
+
+| AI system | How |
+|---|---|
+| **Claude** (Desktop / Code) | MCP server, or the skill in `SKILL.md` / `claude-skill/` |
+| **ChatGPT** (desktop) · **Cursor** · **Cline** · **Windsurf** · **Zed** | MCP server (below) |
+| **OpenAI / Gemini / Mistral / Groq / Ollama** (function calling) | Tool schemas in [`tools/openai-tools.json`](tools/openai-tools.json) |
+| **Copilot / Codex / Aider** & other coding agents | [`AGENTS.md`](AGENTS.md) |
+| **Anything else** | the CLI — `kl-read "<url>" --json` — machine-readable output |
+
+**MCP server** (Model Context Protocol — the cross-vendor standard):
+
+```bash
+pip install "kleinanzeigen-reader[mcp]"
+kleinanzeigen-mcp          # stdio server
+```
+
+```json
+{ "mcpServers": { "kleinanzeigen": { "command": "kleinanzeigen-mcp" } } }
+```
+
+Tools exposed: `read_listing`, `compare_listings`, `listing_views`,
+`seller_other_listings`, `track_price`. For AI-discovery metadata see [`llms.txt`](llms.txt).
+
 ---
 
 <a name="deutsch"></a>
@@ -243,13 +271,36 @@ kleinanzeigen-reader/
 ├── claude-skill/
 │   ├── SKILL.md            Claude skill instructions
 │   └── kl_reader/          bundled package (copy of above)
-├── tests/
-│   └── test_extractor.py   16 unit tests
+├── mcp_server.py           MCP server for any MCP-capable AI system
+├── tools/
+│   └── openai-tools.json   function-calling schemas (OpenAI/Gemini/Mistral/…)
+├── tests/                  27 unit tests (extractor · signals · auth)
 ├── setup.py
-├── requirements.txt        (empty — zero deps)
+├── requirements.txt        (empty — core is zero-dep; MCP is an optional extra)
+├── AGENTS.md               vendor-neutral agent instructions
+├── llms.txt                AI/LLM discovery metadata
 ├── CLAUDE.md               auto-loaded by Claude Code
 └── LICENSE
 ```
+
+## FAQ
+
+**Is there a Kleinanzeigen API?** There is no public one. This tool reads the same
+structured data the site embeds in every listing (JSON-LD, GTM `ad_attributes`, DFP block)
+and documents the app's private mobile API in [`references/mobile-api.md`](references/mobile-api.md).
+
+**Can AI assistants use it?** Yes — via the MCP server (Claude, ChatGPT desktop, Cursor,
+Cline, Windsurf, Zed), function-calling schemas (OpenAI, Gemini, Mistral, Ollama), or the CLI.
+
+**Does it detect if a seller is a dealer?** Yes — from the `li`/`lsc` fields plus badge text
+and an undeclared-dealer heuristic. Dealers owe a 2-year statutory warranty (§ 475 BGB).
+
+**Can it see how many views a listing has, or track price over time?** Yes — `listing_views`
+returns the view counter, and `track_price` / `PriceTracker` build a price history over time.
+
+**Does it need an account or API key?** No. Core features are anonymous. An optional
+authenticated mode (bring your own session token) unlocks per-ad view/watch counts and your
+own listings — it never touches other users' private data.
 
 ## Related
 
