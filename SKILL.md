@@ -1,6 +1,6 @@
 ---
 name: kleinanzeigen-reader
-version: 2.3.0
+version: 1.2.0
 description: >
   Read, scrape, and analyze ANY listing from kleinanzeigen.de — cars, electronics,
   furniture, real estate, clothing, or any other category. Use this skill whenever

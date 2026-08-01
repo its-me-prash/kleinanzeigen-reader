@@ -120,16 +120,16 @@ The `schaden:t` damage flag lives here — invisible in the mobile UI without lo
 | Categories | Cars, electronics, real estate, furniture, general |
 | Output formats | Terminal box UI, JSON, file report |
 
-**New in v2.2** — an optional **authenticated mode** (`Session`, bring-your-own-token): with your
-own kleinanzeigen.de session you read what the platform serves any logged-in user — visitor/watch
-counts for **any** ad (no starring), full ad JSON, and your own paused listings. Nothing is read
-from your browser on disk; you pass the token in. See `references/mobile-api.md` §8.
+**New in v1.2** — usable from **any AI system**: MCP server, function-calling schemas, `AGENTS.md`
+and a CLI (see *Use with any AI system* above), plus PyPI packaging
+(`pip install kleinanzeigen-reader`) and AI-discovery metadata (`llms.txt`).
 
-**v2.1** — reverse-engineering of the official Android app (`references/mobile-api.md`): larger
+**v1.1** — reverse-engineering of the official Android app (`references/mobile-api.md`): larger
 images (`$_57` = 1600×1096), hidden fields (exact lat/long, `userSince`, `priceType`, native
-`originalPrice`), demand signals (`view_counter`), seller portfolios, reserved/sold detection, and
-a local `PriceTracker`. Optional `curl_cffi` transport (Chrome-TLS) is auto-used when installed;
-the stdlib fallback keeps it zero-dependency.
+`originalPrice`), demand signals (`view_counter`), seller portfolios, reserved/sold detection, a
+local `PriceTracker`, and an optional **authenticated mode** (`Session`, bring-your-own-token) for
+per-ad view/watch counts and your own paused listings. Optional `curl_cffi` (Chrome-TLS) transport
+is auto-used when installed; the stdlib fallback keeps the core zero-dependency.
 
 ### Use as a Python library
 

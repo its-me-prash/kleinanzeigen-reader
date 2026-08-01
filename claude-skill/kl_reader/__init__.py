@@ -1,6 +1,6 @@
 """kleinanzeigen-reader — read and analyze kleinanzeigen.de listings."""
 
-__version__ = "2.3.0"
+__version__ = "1.2.0"
 __author__  = "its-me-prash"
 __license__ = "MIT"
 
