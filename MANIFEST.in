@@ -1,0 +1,8 @@
+include README.md
+include LICENSE
+include llms.txt
+include AGENTS.md
+include CLAUDE.md
+include requirements.txt
+recursive-include references *.md
+recursive-include tools *.json

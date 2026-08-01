@@ -1,0 +1,47 @@
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "kleinanzeigen-reader"
+dynamic = ["version"]
+description = "Read & analyze any kleinanzeigen.de listing from any AI system — MCP server, function-calling schemas, Claude skill & CLI. Dealer detection, damage flags, view counts, price tracking. Zero dependencies."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "its-me-prash" }]
+keywords = [
+    "kleinanzeigen", "ebay-kleinanzeigen", "scraper", "api", "mcp", "mcp-server",
+    "model-context-protocol", "claude-skill", "ai-agent", "llm-tools",
+    "function-calling", "dealer-detection", "price-tracking", "cars", "germany",
+    "classifieds", "llms-txt",
+]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: OS Independent",
+    "Topic :: Internet :: WWW/HTTP :: Indexing/Search",
+    "Topic :: Utilities",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Intended Audience :: Developers",
+]
+
+[project.optional-dependencies]
+# Optional — the MCP server for AI systems. The core stays dependency-free.
+mcp = ["mcp>=1.2.0"]
+
+[project.urls]
+Homepage = "https://github.com/its-me-prash/kleinanzeigen-reader"
+Repository = "https://github.com/its-me-prash/kleinanzeigen-reader"
+Issues = "https://github.com/its-me-prash/kleinanzeigen-reader/issues"
+
+[project.scripts]
+kl-read = "kl_reader.cli:main"
+kleinanzeigen-mcp = "mcp_server:main"
+
+[tool.setuptools]
+packages = ["kl_reader"]
+py-modules = ["mcp_server"]
+
+[tool.setuptools.dynamic]
+version = { attr = "kl_reader.__version__" }

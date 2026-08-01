@@ -25,9 +25,15 @@ Read and analyze any [kleinanzeigen.de](https://kleinanzeigen.de) listing from y
 ### Install
 
 ```bash
+pip install kleinanzeigen-reader          # installs the kl-read CLI
+pip install "kleinanzeigen-reader[mcp]"   # + the MCP server for AI systems
+```
+
+From source:
+
+```bash
 git clone https://github.com/its-me-prash/kleinanzeigen-reader.git
-cd kleinanzeigen-reader
-pip install -e .          # installs kl-read CLI globally
+cd kleinanzeigen-reader && pip install -e .
 ```
 
 Or run without installing:
@@ -275,7 +281,7 @@ kleinanzeigen-reader/
 ├── tools/
 │   └── openai-tools.json   function-calling schemas (OpenAI/Gemini/Mistral/…)
 ├── tests/                  27 unit tests (extractor · signals · auth)
-├── setup.py
+├── pyproject.toml          packaging (PyPI: pip install kleinanzeigen-reader)
 ├── requirements.txt        (empty — core is zero-dep; MCP is an optional extra)
 ├── AGENTS.md               vendor-neutral agent instructions
 ├── llms.txt                AI/LLM discovery metadata
