@@ -43,8 +43,6 @@ def download(urls: list, output_dir: str, size: str = DEFAULT_SIZE) -> list:
     saved = []
 
     ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
 
     for i, url in enumerate(urls):
         # Swap in the requested rule regardless of what the URL already carried.
