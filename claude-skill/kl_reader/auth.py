@@ -95,8 +95,6 @@ class Session:
             status, text = r.status_code, r.text
         else:
             ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode = ssl.CERT_NONE
             try:
                 req = urllib.request.Request(url, headers={**headers, "Accept-Encoding": "gzip"})
                 with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:

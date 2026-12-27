@@ -67,8 +67,6 @@ def _get(url: str, headers: Optional[dict] = None, timeout: int = 25):
         return r.status_code, r.text
 
     ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     try:
         req = urllib.request.Request(url, headers={**h, "Accept-Encoding": "gzip"})
         with urllib.request.urlopen(req, context=ctx, timeout=timeout) as resp:
